@@ -79,7 +79,11 @@ jobs:
       - name: Установить .deb и запустить
         if: matrix.system == 'linux'
         run: |
-          sudo apt-get update && sudo apt-get install -y xvfb "$PWD"/release/LoveIDE-*-linux-${{ matrix.deb }}.deb
+          # зеркало Ubuntu иногда зависает на полуслове: обрываем и пробуем снова
+          apt() { for i in 1 2 3 4; do sudo timeout -k 10 150 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 "$@" && return; sudo dpkg --configure -a; done; return 1; }
+          apt update
+          apt install -y --no-install-recommends xvfb xauth weston xwayland libgl1-mesa-dri
+          apt install -y "$PWD"/release/LoveIDE-*-linux-${{ matrix.deb }}.deb
           LOVEIDE_TEST="$PWD/ci/smoke.js" ALSOFT_DRIVERS=null xvfb-run -a -s '-screen 0 1600x950x24' loveide
       - name: Запустить AppImage
         if: matrix.system == 'linux'
@@ -90,7 +94,6 @@ jobs:
       - name: Запустить на Wayland, как это делает пользователь
         if: matrix.system == 'linux'
         run: |
-          sudo apt-get install -y weston xwayland
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/run" ALSOFT_DRIVERS=null LOVEIDE_TEST="$PWD/ci/smoke.js"
           mkdir -m 700 "$XDG_RUNTIME_DIR"
           weston --backend=headless --xwayland --socket=wayland-ci --width=1600 --height=950 --idle-time=0 > weston.txt 2>&1 &
