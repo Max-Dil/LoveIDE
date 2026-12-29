@@ -39,7 +39,7 @@ export function buildEditor() {
 }
 export function options() {
   const s = S.set;
-  return { theme: s.theme, fontFamily: `'${s.font}', 'JetBrains Mono', monospace`, fontSize: s.fontSize, lineHeight: s.lineHeight, fontLigatures: s.ligatures, tabSize: s.tab, insertSpaces: s.spaces, detectIndentation: true, wordWrap: s.wrap ? 'on' : 'off', minimap: { enabled: s.minimap, renderCharacters: false }, renderWhitespace: s.whitespace ? 'all' : 'selection', stickyScroll: { enabled: s.stickyScroll }, smoothScrolling: s.smooth, cursorSmoothCaretAnimation: s.smooth ? 'on' : 'off', cursorStyle: s.cursor, cursorBlinking: 'smooth', lineNumbers: s.lineNumbers, guides: { indentation: s.guides, bracketPairs: s.guides ? 'active' : false }, inlayHints: { enabled: s.inlay || s.luaTypes ? 'on' : 'off' },
+  return { theme: s.theme, fontFamily: `'${s.font}', 'JetBrains Mono', monospace`, fontSize: s.fontSize, lineHeight: s.lineHeight, fontLigatures: s.ligatures, tabSize: s.tab, insertSpaces: s.spaces, detectIndentation: false, wordWrap: s.wrap ? 'on' : 'off', minimap: { enabled: s.minimap, renderCharacters: false }, renderWhitespace: s.whitespace ? 'all' : 'selection', stickyScroll: { enabled: s.stickyScroll }, smoothScrolling: s.smooth, cursorSmoothCaretAnimation: s.smooth ? 'on' : 'off', cursorStyle: s.cursor, cursorBlinking: 'smooth', lineNumbers: s.lineNumbers, guides: { indentation: s.guides, bracketPairs: s.guides ? 'active' : false }, inlayHints: { enabled: s.inlay || s.luaTypes ? 'on' : 'off' },
     selectionClipboard: s.middle === 'paste', multiCursorModifier: s.multiMod, mouseWheelZoom: s.wheelZoom, autoClosingBrackets: s.autoClose ? 'languageDefined' : 'never', autoClosingQuotes: s.autoClose ? 'languageDefined' : 'never', autoSurround: s.surround ? 'languageDefined' : 'never', dragAndDrop: s.dragText,
     find: { seedSearchStringFromSelection: 'always', autoFindInSelection: 'multiline', loop: true } };
 }
@@ -60,7 +60,7 @@ async function load(path) {
   const t = { path, binary: r.binary, size: r.size, mtime: r.mtime, ro: !path.startsWith(S.root + '/') };
   if (!r.binary) {
     const u = monaco.Uri.file(path);
-    t.model = monaco.editor.getModel(u) || monaco.editor.createModel(r.text, langOf(path), u);
+    t.model = monaco.editor.getModel(u) || monaco.editor.createModel(r.text, langOf(path), u); t.model.updateOptions({ tabSize: S.set.tab, insertSpaces: S.set.spaces });
     if (t.model.getValue() !== r.text) t.model.setValue(r.text);
     t.saved = t.model.getAlternativeVersionId();
     t.model.onDidChangeContent(() => { mark(t); if (S.set.autosave === 'delay') autosave(); });
