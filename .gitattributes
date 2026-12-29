@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.node binary
+*.so binary
+*.dll binary
+*.exe binary
+native/bin/** binary

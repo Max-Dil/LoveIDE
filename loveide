@@ -1,0 +1,4 @@
+#!/bin/sh
+# Запуск LoveIDE. Можно передать папку проекта: ./loveide ~/Игры/Моя
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/node_modules/electron/dist/electron" --ozone-platform=x11 "$here" "$@"

@@ -1,0 +1,128 @@
+{
+  "name": "loveide",
+  "productName": "LoveIDE",
+  "version": "1.0.0",
+  "description": "Среда разработки игр на LÖVE 12",
+  "license": "MIT",
+  "author": {
+    "name": "Max-Dil",
+    "email": "172047703+Max-Dil@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/Max-Dil/LoveIDE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Max-Dil/LoveIDE.git"
+  },
+  "main": "main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "ui": "node ui/build.mjs",
+    "dist:win": "node ui/build.mjs && electron-builder --win --x64 --arm64",
+    "dist:linux": "node ui/build.mjs && electron-builder --linux --x64 --arm64"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-search": "^0.16.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/xterm": "^6.0.0",
+    "node-forge": "^1.6.0",
+    "node-pty": "^1.1.0",
+    "resedit": "^3.1.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.96.0",
+    "monaco-editor": "^0.58.0"
+  },
+  "allowScripts": {
+    "node-pty@1.1.0": true,
+    "esbuild@0.28.2": true
+  },
+  "build": {
+    "appId": "org.loveide.app",
+    "productName": "LoveIDE",
+    "npmRebuild": false,
+    "publish": null,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main/**",
+      "ui/dist/**",
+      "bridge/**",
+      "templates/**",
+      "recipes/**",
+      "assets/**",
+      "native/bin/${os}-${arch}/{embed*,shim.so,loveide_shim.dll}",
+      "package.json",
+      "!node_modules/node-pty/{build,deps,src,scripts,third_party,node-addon-api}/**",
+      "!node_modules/node-pty/prebuilds/!(${os}32-${arch})/**",
+      "!node_modules/**/*.pdb",
+      "LICENSE"
+    ],
+    "asarUnpack": [
+      "native/**",
+      "bridge/**",
+      "templates/**",
+      "recipes/**",
+      "assets/**",
+      "node_modules/node-pty/**"
+    ],
+    "win": {
+      "icon": "assets/logo.png",
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "artifactName": "LoveIDE-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "language": "1049",
+      "installerLanguages": [
+        "ru_RU",
+        "en_US"
+      ],
+      "artifactName": "LoveIDE-${version}-setup-${arch}.${ext}",
+      "buildUniversalInstaller": false
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "linux": {
+      "icon": "assets/logo.png",
+      "category": "Development",
+      "executableName": "loveide",
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm",
+        "pacman",
+        "tar.gz"
+      ],
+      "artifactName": "LoveIDE-${version}-linux-${arch}.${ext}",
+      "files": [
+        {
+          "from": "native/bin/linux-${arch}",
+          "to": "node_modules/node-pty/prebuilds/linux-${arch}",
+          "filter": [
+            "pty.node"
+          ]
+        }
+      ],
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "loveide"
+        }
+      },
+      "synopsis": "Среда разработки игр на LÖVE 12"
+    }
+  }
+}

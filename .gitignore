@@ -1,0 +1,7 @@
+node_modules/
+release/
+ui/dist/
+# личные черновики тестов
+dev/
+*.log
+.env

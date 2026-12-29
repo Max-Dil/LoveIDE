@@ -1,0 +1,1 @@
+[{"id":"platformer","name":"Платформер","about":"Прыжки, монеты, камера","icon":"gamepad"},{"id":"topdown","name":"Вид сверху","about":"Стрельба, враги, частицы","icon":"rocket"},{"id":"shader","name":"Шейдер","about":"Живая картинка на GLSL","icon":"sparkles"},{"id":"empty","name":"С нуля","about":"Только load, update и draw","icon":"file"}]
