@@ -161,10 +161,11 @@ function argProject(argv = process.argv) {
   if (!a) return null;
   try { const p = path.resolve(a); return slash(fs.statSync(p).isDirectory() ? p : path.dirname(p)); } catch { return null; }
 }
-ipcMain.handle('call', async (e, name, args) => {
-  if (e.sender !== win?.webContents || !Object.hasOwn(api, name)) return { error: 'Неизвестная команда' };
-  try { return { ok: await api[name](...args) }; }
-  catch (x) { if (!(x instanceof UserError) && !x.code) console.error(x); return { error: friendly(x) }; }
+ipcMain.on('call', async (e, id, name, args) => {
+  const ret = r => { if (!e.sender.isDestroyed()) e.sender.send('ret', id, r); };
+  if (e.sender !== win?.webContents || !Object.hasOwn(api, name)) return ret({ error: 'Неизвестная команда' });
+  try { ret({ ok: await api[name](...args) }); }
+  catch (x) { if (!(x instanceof UserError) && !x.code) console.error(x); ret({ error: friendly(x) }); }
 });
 function friendly(x) {
   const m = { ENOENT: 'Файл или папка не найдены', EACCES: 'Нет прав доступа', EPERM: 'Нет прав доступа', ENOSPC: 'На диске закончилось место', EEXIST: 'Такой файл уже есть', EISDIR: 'Это папка', EROFS: 'Диск только для чтения' }[x.code];

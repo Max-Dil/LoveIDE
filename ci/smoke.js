@@ -25,7 +25,7 @@ module.exports = async ({ win }) => {
     if ((await rpc('tools/list')).tools.length < 40) throw new Error('MCP: мало инструментов');
     await must('project_create', { name: 'Проба', template: 'platformer', folder: home.replaceAll('\\', '/') });
     await must('file_write', { path: 'src/a.lua', text: 'return 1\n' }); await must('file_edit', { path: 'src/a.lua', edits: [{ old: '1', new: '2' }] }); await must('file_read', { path: 'src/a.lua' }, 'return 2');
-    await must('terminal_run', { command: 'echo привет' }, 'привет'); await must('build', { targets: ['love'] }, '.love');
+    await must('terminal_run', { command: 'echo привет' }, 'привет'); for (let i = 0; i < 15; i++) await must('build', { targets: ['love'] }, '.love');
 
     // движок скачивается из сети, а видеокарты на сервере нет: это только для сведения
     const have = await until(() => js(`return (await ide.call('engines')).installed.some(e => e.host)`), 60000, 'движок').catch(e => log(e.message));
