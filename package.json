@@ -1,7 +1,7 @@
 {
   "name": "loveide",
   "productName": "LoveIDE",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Среда разработки игр на LÖVE 12",
   "license": "MIT",
   "author": {

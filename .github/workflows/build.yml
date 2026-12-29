@@ -80,12 +80,30 @@ jobs:
         if: matrix.system == 'linux'
         run: |
           sudo apt-get update && sudo apt-get install -y xvfb "$PWD"/release/LoveIDE-*-linux-${{ matrix.deb }}.deb
-          LOVEIDE_TEST="$PWD/ci/smoke.js" ALSOFT_DRIVERS=null xvfb-run -a -s '-screen 0 1600x950x24' loveide --ozone-platform=x11
+          LOVEIDE_TEST="$PWD/ci/smoke.js" ALSOFT_DRIVERS=null xvfb-run -a -s '-screen 0 1600x950x24' loveide
       - name: Запустить AppImage
         if: matrix.system == 'linux'
         run: |
           chmod +x release/*.AppImage
-          LOVEIDE_TEST="$PWD/ci/smoke.js" LOVEIDE_DATA="$RUNNER_TEMP/data" ALSOFT_DRIVERS=null xvfb-run -a -s '-screen 0 1600x950x24' ./release/LoveIDE-*-linux-${{ matrix.image }}.AppImage --ozone-platform=x11
+          LOVEIDE_TEST="$PWD/ci/smoke.js" LOVEIDE_DATA="$RUNNER_TEMP/data" ALSOFT_DRIVERS=null xvfb-run -a -s '-screen 0 1600x950x24' ./release/LoveIDE-*-linux-${{ matrix.image }}.AppImage
+      # На Wayland программа перезапускает сама себя, и первый процесс сразу выходит: ждём отчёт
+      - name: Запустить на Wayland, как это делает пользователь
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get install -y weston xwayland
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/run" ALSOFT_DRIVERS=null LOVEIDE_TEST="$PWD/ci/smoke.js"
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          weston --backend=headless --xwayland --socket=wayland-ci --width=1600 --height=950 --idle-time=0 > weston.txt 2>&1 &
+          for i in $(seq 1 30); do grep -q 'listening on display' weston.txt && break; sleep 1; done
+          export WAYLAND_DISPLAY=wayland-ci DISPLAY=$(sed -n 's/.*listening on display \(:[0-9]*\).*/\1/p' weston.txt)
+          test -n "$DISPLAY" || { cat weston.txt; exit 1; }
+          for app in /usr/bin/loveide ./release/LoveIDE-*-linux-${{ matrix.image }}.AppImage; do
+            echo "== $app"
+            export SMOKE_OUT="$RUNNER_TEMP/wayland-$(basename "$app").txt" LOVEIDE_DATA="$RUNNER_TEMP/data-$(basename "$app")"
+            "$app"
+            for i in $(seq 1 240); do grep -qE 'РАБОТАЕТ|ПРОВАЛ' "$SMOKE_OUT" 2>/dev/null && break; sleep 1; done
+            grep -q РАБОТАЕТ "$SMOKE_OUT" || { cat weston.txt; exit 1; }
+          done
       - name: Установить .exe и запустить
         if: matrix.system == 'win'
         shell: pwsh

@@ -9,9 +9,9 @@ if (process.env.APPDIR) for (const k of ['PATH', 'LD_LIBRARY_PATH', 'XDG_DATA_DI
 }
 // Игра встраивается через X11, на Wayland его даёт XWayland. Выбрать его можно только ключом при запуске.
 if (!process.argv.some(a => a.startsWith('--ozone-platform=')) && process.env.WAYLAND_DISPLAY && process.env.DISPLAY && !process.env.LOVEIDE_RELAUNCHED) {
-  process.env.LOVEIDE_RELAUNCHED = '1';
-  app.relaunch({ args: [...process.argv.slice(1), '--ozone-platform=x11'], ...(process.env.APPIMAGE && { execPath: process.env.APPIMAGE }) });
-  app.exit(0);
+  // app.relaunch тут не годится: из AppImage второй запуск молча не появляется
+  require('child_process').spawn(process.env.APPIMAGE || process.execPath, [...process.argv.slice(1), '--ozone-platform=x11'], { detached: true, stdio: 'inherit', env: { ...process.env, LOVEIDE_RELAUNCHED: '1' } });
+  process.exit(0);
 }
 const { WIN, slash, DATA, ROOT, UserError, readJson, writeAtomic, which } = require('./util');
 const engines = require('./engines'), game = require('./game'), files = require('./files'), lsp = require('./lsp'), builder = require('./build'), love = require('./api'), mcp = require('./mcp'), agent = require('./agent');
