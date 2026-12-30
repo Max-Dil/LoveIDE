@@ -39,6 +39,8 @@ jobs:
           - { system: win, os: windows-2025 }
           - { system: mac, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
+    # Mac необязателен: раннеров macOS у GitHub бывает не хватает, и релиз не должен из-за этого ждать
+    continue-on-error: ${{ matrix.system == 'mac' }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -75,8 +77,7 @@ jobs:
           - { name: macOS Intel, os: macos-15-intel, system: mac, arch: x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    # раннеров macOS на Apple Silicon у GitHub не хватает, и задача может отмениться, так и не начавшись
-    continue-on-error: ${{ matrix.system == 'mac' && matrix.arch == 'arm64' }}
+    continue-on-error: ${{ matrix.system == 'mac' }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
