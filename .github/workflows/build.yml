@@ -37,7 +37,7 @@ jobs:
         include:
           - { system: linux, os: ubuntu-24.04 }
           - { system: win, os: windows-2025 }
-          - { system: mac, os: macos-15 }
+          - { system: mac, os: macos-14 }
     runs-on: ${{ matrix.os }}
     env:
       GH_TOKEN: ${{ github.token }}
@@ -71,7 +71,7 @@ jobs:
           - { name: Linux ARM64, os: ubuntu-24.04-arm, system: linux, deb: arm64, image: arm64 }
           - { name: Windows x64, os: windows-2025, system: win, arch: x64 }
           - { name: Windows ARM64, os: windows-11-arm, system: win, arch: arm64 }
-          - { name: macOS ARM64, os: macos-15, system: mac, arch: arm64 }
+          - { name: macOS ARM64, os: macos-14, system: mac, arch: arm64 }
           - { name: macOS Intel, os: macos-15-intel, system: mac, arch: x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
