@@ -75,6 +75,8 @@ jobs:
           - { name: macOS Intel, os: macos-15-intel, system: mac, arch: x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

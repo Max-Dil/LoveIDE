@@ -28,6 +28,8 @@ module.exports = async ({ win }) => {
     await must('terminal_run', { command: 'echo привет' }, 'привет'); for (let i = 0; i < 15; i++) await must('build', { targets: ['love'] }, '.love');
 
     // движок скачивается из сети, а видеокарты на сервере нет: это только для сведения
+    // на Mac движок нужен для настоящей проверки моста, поэтому ставим его сами и показываем ошибку, если не вышло
+    if (MAC) { const e = await js(`try { const l = await ide.call('checkEngines'); await ide.call('installEngine', l[0].sha); return 'ок' } catch (e) { return 'ошибка: ' + (e.message || e) }`); log('установка движка:', e); if (e !== 'ок') throw new Error(e); }
     const have = await until(() => js(`return (await ide.call('engines')).installed.some(e => e.host)`), MAC ? 420000 : 60000, 'движок').catch(e => { if (MAC) throw e; log(e.message); });
     if (have) { const r = await tool('game_run', { wait: 2 }); log('игра (для сведения):', r.text.slice(0, 1200)); if (MAC && !/"fps"/.test(r.text)) throw new Error('на Mac игра не отвечает мосту отладки'); }
     log('ВСЁ РАБОТАЕТ'); process.exit(0);
