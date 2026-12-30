@@ -27,5 +27,9 @@ export const S = { set: null, root: null, name: '', config: null, boot: null, bp
 export function loadSettings(raw) { S.set = { ...DEFAULTS, ...raw, run: { ...DEFAULTS.run, ...raw?.run }, luaRules: { ...raw?.luaRules } }; }
 let t;
 export function saveSettings() { clearTimeout(t); t = setTimeout(() => window.ide.call('settings', S.set), 250); }
+/** На Mac вместо Ctrl работает Command; F-клавиши, Tab и ` остаются на Control, как в VS Code. */
+export const modKey = e => S.boot?.mac && !/^(F\d+|Tab|Backquote)$/.test(e.code) ? e.metaKey : e.ctrlKey;
+/** Как показать сочетание клавиш: на Mac ⌘⇧⌥ вместо слов. */
+export const kb = s => !S.boot?.mac || /F\d|Tab|`/.test(s) ? s : String(s).replaceAll('Ctrl+', '⌘').replaceAll('Shift+', '⇧').replaceAll('Alt+', '⌥');
 export const rel = p => p.startsWith(S.root + '/') ? p.slice(S.root.length + 1) : p;
 export const abs = p => /^([A-Za-z]:)?\//.test(p) ? p : `${S.root}/${p}`;

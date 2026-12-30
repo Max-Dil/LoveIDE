@@ -1,7 +1,7 @@
 // Вкладки и редактор кода.
 import { monaco, langOf } from './monaco.js';
 import { call, on, fire, h, icon, btn, fill, base, dir, toast, guard, ask, menu, fileIcon, debounce, projUrl, size, plural } from './util.js';
-import { S, rel, abs, saveSettings } from './store.js';
+import { S, rel, abs, saveSettings, kb } from './store.js';
 import { track, filesChanged } from './lsp.js';
 
 let ed, list, crumbs, codeBox, viewer, hello, deco, tabs = [], cur = null, closed = [];
@@ -11,7 +11,7 @@ export const current = () => cur, openTabs = () => tabs, editor = () => ed;
 export function buildEditor() {
   list = h('div.list', { onwheel: e => { list.scrollLeft += e.deltaY; } });
   crumbs = h('div.crumbs'); codeBox = h('div#code'); viewer = h('div#viewer');
-  const key = (k, t) => [h('kbd', k), h('span', t)];
+  const key = (k, t) => [h('kbd', kb(k)), h('span', t)];
   hello = h('div.hello', h('img', { src: 'logo.png', alt: '' }), h('div', 'Открой файл слева или начни с поиска'), h('div.keys', key('Ctrl+P', 'найти файл'), key('F5', 'запустить игру'), key('Ctrl+Shift+P', 'все команды'), key('Ctrl+Shift+F', 'искать по проекту')));
   const el = h('div#edit.card', h('div.tabs', list, h('div.acts', btn('edit', 'Правка: вхождения, курсоры, строки', e => editMenu(e.currentTarget)), btn('wand', 'Привести код в порядок (Shift+Alt+F)', () => act('editor.action.formatDocument')), btn('more', 'Ещё', e => more(e.currentTarget)))), crumbs, hello, codeBox, viewer);
   ed = monaco.editor.create(codeBox, { ...options(), model: null, automaticLayout: true, glyphMargin: true, contextmenu: true, padding: { top: 8, bottom: 80 }, scrollBeyondLastLine: false, fixedOverflowWidgets: false, renderLineHighlight: 'all', suggest: { showWords: true, preview: true, localityBonus: true }, quickSuggestions: { other: true, strings: true, comments: false }, bracketPairColorization: { enabled: S.set.brackets }, colorDecorators: true, linkedEditing: true, dropIntoEditor: { enabled: false } });

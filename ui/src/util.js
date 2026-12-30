@@ -1,4 +1,5 @@
 import icons from './icons.js';
+import { kb } from './store.js';
 
 export const call = (...a) => window.ide.call(...a);
 const subs = {};
@@ -80,7 +81,7 @@ export const ask = (title, text, yes = 'Да', cls = 'primary', extra = []) => n
 let openMenu;
 export function menu(x, y, items) {
   openMenu?.();
-  const m = h('div.menu', { role: 'menu' }, items.filter(Boolean).map(it => it === '-' ? h('hr') : h('button', { role: 'menuitem', class: it.cls || '', disabled: !!it.disabled, onclick: () => { close(); it.run(); } }, icon(it.icon || 'dot'), h('span', it.label), it.key && h('kbd', it.key), it.on !== undefined && icon(it.on ? 'check' : 'blank'))));
+  const m = h('div.menu', { role: 'menu' }, items.filter(Boolean).map(it => it === '-' ? h('hr') : h('button', { role: 'menuitem', class: it.cls || '', disabled: !!it.disabled, onclick: () => { close(); it.run(); } }, icon(it.icon || 'dot'), h('span', it.label), it.key && h('kbd', kb(it.key)), it.on !== undefined && icon(it.on ? 'check' : 'blank'))));
   document.body.append(m);
   const r = m.getBoundingClientRect();
   m.style.left = Math.max(6, Math.min(x, innerWidth - r.width - 6)) + 'px'; m.style.top = Math.max(6, y + r.height > innerHeight - 6 ? y - r.height : y) + 'px';

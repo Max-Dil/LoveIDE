@@ -19,7 +19,8 @@
     "start": "electron .",
     "ui": "node ui/build.mjs",
     "dist:win": "node ui/build.mjs && electron-builder --win --x64 --arm64",
-    "dist:linux": "node ui/build.mjs && electron-builder --linux --x64 --arm64"
+    "dist:linux": "node ui/build.mjs && electron-builder --linux --x64 --arm64",
+    "dist:mac": "node ui/build.mjs && electron-builder --mac --x64 --arm64"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
@@ -57,8 +58,8 @@
       "bridge/**",
       "templates/**",
       "recipes/**",
+      "native/bin/${os}-${arch}/{embed*,shim.so,shim.dylib,loveide_shim.dll}",
       "assets/**",
-      "native/bin/${os}-${arch}/{embed*,shim.so,loveide_shim.dll}",
       "package.json",
       "!node_modules/node-pty/{build,deps,src,scripts,third_party,node-addon-api}/**",
       "!node_modules/node-pty/prebuilds/!(${os}32-${arch})/**",
@@ -93,6 +94,26 @@
       "artifactName": "LoveIDE-${version}-setup-${arch}.${ext}",
       "buildUniversalInstaller": false
     },
+    "mac": {
+      "icon": "assets/logo.png",
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "artifactName": "LoveIDE-${version}-mac-${arch}.${ext}",
+      "identity": null,
+      "files": [
+        {
+          "from": "node_modules/node-pty/prebuilds/darwin-${arch}",
+          "to": "node_modules/node-pty/prebuilds/darwin-${arch}"
+        }
+      ],
+      "minimumSystemVersion": "12.0"
+    },
+    "dmg": {
+      "title": "LoveIDE ${version}"
+    },
     "toolsets": {
       "appimage": "1.0.3"
     },
@@ -123,6 +144,7 @@
         }
       },
       "synopsis": "Среда разработки игр на LÖVE 12"
-    }
+    },
+    "afterPack": "native/afterpack.js"
   }
 }

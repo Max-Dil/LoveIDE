@@ -24,7 +24,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
       - run: npm ci --ignore-scripts
-      - run: rm -rf native/bin && ./native/build.sh && ./native/build-win.sh
+      - run: rm -rf native/bin && ./native/build.sh && ./native/build-win.sh && ./native/build-mac.sh
       - uses: actions/upload-artifact@v7
         with: { name: native, path: native/bin, if-no-files-found: error }
 
@@ -37,6 +37,7 @@ jobs:
         include:
           - { system: linux, os: ubuntu-24.04 }
           - { system: win, os: windows-2025 }
+          - { system: mac, os: macos-15 }
     runs-on: ${{ matrix.os }}
     env:
       GH_TOKEN: ${{ github.token }}
@@ -70,6 +71,8 @@ jobs:
           - { name: Linux ARM64, os: ubuntu-24.04-arm, system: linux, deb: arm64, image: arm64 }
           - { name: Windows x64, os: windows-2025, system: win, arch: x64 }
           - { name: Windows ARM64, os: windows-11-arm, system: win, arch: arm64 }
+          - { name: macOS ARM64, os: macos-15, system: mac, arch: arm64 }
+          - { name: macOS Intel, os: macos-15-intel, system: mac, arch: x64 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -118,6 +121,17 @@ jobs:
           $done = $p.WaitForExit(300000)
           Get-Content $env:SMOKE_OUT -Encoding utf8
           if (-not $done -or $p.ExitCode -ne 0) { exit 1 }
+
+      - name: Распаковать .zip и запустить
+        if: matrix.system == 'mac'
+        run: |
+          mkdir "$RUNNER_TEMP/app" && ditto -x -k release/LoveIDE-*-mac-${{ matrix.arch }}.zip "$RUNNER_TEMP/app"
+          export LOVEIDE_TEST="$PWD/ci/smoke.js" SMOKE_OUT="$RUNNER_TEMP/smoke.txt" LOVEIDE_DATA="$RUNNER_TEMP/data"
+          "$RUNNER_TEMP/app/LoveIDE.app/Contents/MacOS/LoveIDE" &
+          pid=$!
+          for i in $(seq 1 300); do grep -qE 'РАБОТАЕТ|ПРОВАЛ' "$SMOKE_OUT" 2>/dev/null && break; sleep 1; done
+          cat "$SMOKE_OUT"; kill $pid 2>/dev/null || true
+          grep -q РАБОТАЕТ "$SMOKE_OUT"
 
   release:
     name: Релиз

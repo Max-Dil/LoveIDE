@@ -3,7 +3,7 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { call, on, h, icon, btn, fill, toast, menu, debounce } from './util.js';
-import { S, abs } from './store.js';
+import { S, abs, modKey } from './store.js';
 import { open } from './editor.js';
 
 let screens, tl, terms = [], cur = null, el;
@@ -31,9 +31,13 @@ export async function newTerm(cwd, sh) {
   } });
   x.attachCustomKeyEventHandler(e => {
     if (e.type !== 'keydown') return true;
+    // на Mac копируют и вставляют привычными Cmd+C и Cmd+V; Ctrl+C остаётся программам терминала
+    const mac = S.boot.mac && e.metaKey && !e.shiftKey;
+    if (mac && e.code === 'KeyC' && x.hasSelection()) { navigator.clipboard.writeText(x.getSelection()); e.preventDefault(); return false; }
+    if (mac && e.code === 'KeyV') { navigator.clipboard.readText().then(v => x.paste(v)); e.preventDefault(); return false; }
     if (e.ctrlKey && e.shiftKey && e.code === 'KeyC') { navigator.clipboard.writeText(x.getSelection()); e.preventDefault(); return false; }
     if (e.ctrlKey && e.shiftKey && e.code === 'KeyV') { navigator.clipboard.readText().then(v => x.paste(v)); e.preventDefault(); return false; }
-    return !(/^F(5|6|7|11)$/.test(e.key) || e.ctrlKey && (e.code === 'Backquote' || e.shiftKey && /^Key[PFEDB]$/.test(e.code)));
+    return !(/^F(5|6|7|11)$/.test(e.key) || (e.ctrlKey && e.code === 'Backquote' || modKey(e) && e.shiftKey && /^Key[PFEDB]$/.test(e.code)));
   });
   t.box.oncontextmenu = e => { e.preventDefault(); menu(e.clientX, e.clientY, [{ label: 'Копировать', icon: 'copy', key: 'Ctrl+Shift+C', disabled: !x.hasSelection(), run: () => navigator.clipboard.writeText(x.getSelection()) }, { label: 'Вставить', icon: 'paste', key: 'Ctrl+Shift+V', run: () => navigator.clipboard.readText().then(v => x.paste(v)) }, { label: 'Очистить', icon: 'clear', run: () => x.clear() }, '-', { label: 'Закрыть терминал', icon: 'trash', run: () => kill(t) }]); };
   screens.append(t.box); terms.push(t); x.open(t.box); show(t);

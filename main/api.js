@@ -27,7 +27,7 @@ async function passport(sha) {
       fs.writeFileSync(path.join(t, 'conf.lua'), 'function love.conf(t) t.window = false t.modules.window = true end');
       const tmp = path.join(t, 'out.txt');
       // имя ответа относительное: io.open в Windows не понимает русские буквы в полном пути
-      await run(path.join(engine, WIN ? 'love.exe' : 'AppRun'), [t, 'out.txt'], { cwd: t, env: { ...process.env, SDL_VIDEO_DRIVER: 'offscreen', SDL_VIDEODRIVER: 'offscreen', ALSOFT_DRIVERS: 'null' }, timeout: 15000 });
+      await run(engines.exe(engine), [t, 'out.txt'], { cwd: t, env: { ...process.env, SDL_VIDEO_DRIVER: 'offscreen', SDL_VIDEODRIVER: 'offscreen', ALSOFT_DRIVERS: 'null' }, timeout: 15000 });
       writeAtomic(list, fs.readFileSync(tmp));
     } finally { fs.rmSync(t, { recursive: true, force: true }); }
   }

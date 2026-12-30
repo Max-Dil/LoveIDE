@@ -2,7 +2,7 @@
 // Проверка готовой сборки: IDE сама себя запускает, открывает проект, терминал и MCP.
 // LOVEIDE_TEST=<полный путь к этому файлу> SMOKE_OUT=<файл отчёта> LoveIDE
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process');
-const WIN = process.platform === 'win32', OUT = process.env.SMOKE_OUT, sleep = ms => new Promise(r => setTimeout(r, ms));
+const WIN = process.platform === 'win32', MAC = process.platform === 'darwin', OUT = process.env.SMOKE_OUT, sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => { const s = a.join(' '); console.log(s); if (OUT) fs.appendFileSync(OUT, s + '\n'); };
 
 module.exports = async ({ win }) => {
@@ -12,7 +12,7 @@ module.exports = async ({ win }) => {
   try {
     log('система', process.platform, process.arch, 'electron', process.versions.electron);
     await until(() => js(`return !!(window.__t && __t.S.boot && document.querySelector('#play'))`), 40000, 'интерфейс'); log('интерфейс: ок');
-    const ps = () => new Promise(ok => cp.exec(WIN ? 'tasklist' : 'ps ax', (_, o) => ok(/native\/bin\/linux-|embed\.exe/i.test(o)))); await until(ps, 10000, 'окно для игры'); log('окно для игры: ок');
+    const ps = () => new Promise(ok => cp.exec(WIN ? 'tasklist' : 'ps ax', (_, o) => ok(/native\/bin\/linux-|embed\.exe/i.test(o)))); if (MAC) log('окно для игры: на Mac игра идёт в своём окне, встраивания нет'); else { await until(ps, 10000, 'окно для игры'); log('окно для игры: ок'); }
 
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'loveide-проверка-'));
     await js(`const o = window.__out = { s: '' }; ide.on((n, d) => { if (n === 'term' && d.d) o.s += d.d; }); const t = await ide.call('termNew', { cols: 80, rows: 24, cwd: ${JSON.stringify(home)} }); setTimeout(() => ide.call('termWrite', t.id, ${JSON.stringify(WIN ? "echo ('smo' + 'ke-42')\r" : "echo smo'ke'-42\r")}), 3000)`);

@@ -1,12 +1,14 @@
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), cp = require('child_process');
 
-const WIN = process.platform === 'win32';
+const WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const DATA = process.env.LOVEIDE_DATA || (WIN ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData/Local'), 'LoveIDE')
-  : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local/share'), 'loveide'));
+  : MAC ? path.join(os.homedir(), 'Library/Application Support/LoveIDE') : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local/share'), 'loveide'));
 // в собранной IDE программы нельзя запускать из архива asar — они лежат рядом, в app.asar.unpacked
 const ROOT = path.join(__dirname, '..').replace(/app\.asar(?!\.unpacked)/, 'app.asar.unpacked');
 fs.mkdirSync(DATA, { recursive: true });
+// программы, запущенные из Finder, получают куцый PATH без Homebrew: docker, gh и adb иначе не найти
+if (MAC) process.env.PATH = [...new Set(['/opt/homebrew/bin', '/usr/local/bin', ...(process.env.PATH || '/usr/bin:/bin').split(':')])].join(':');
 
 class UserError extends Error {}
 
@@ -69,4 +71,4 @@ async function download(url, { onProgress, sha, headers, signal } = {}) {
   if (sha && sha256(data) !== sha) throw new UserError('Контрольная сумма скачанного файла не сошлась, файл не использую');
   return data;
 }
-module.exports = { WIN, slash, move, DATA, ROOT, UserError, sha256, writeAtomic, readJson, which, run, download };
+module.exports = { WIN, MAC, slash, move, DATA, ROOT, UserError, sha256, writeAtomic, readJson, which, run, download };

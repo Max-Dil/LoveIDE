@@ -8,12 +8,12 @@ if (process.env.APPDIR) for (const k of ['PATH', 'LD_LIBRARY_PATH', 'XDG_DATA_DI
   if (v) process.env[k] = v; else delete process.env[k];
 }
 // Игра встраивается через X11, на Wayland его даёт XWayland. Выбрать его можно только ключом при запуске.
-if (!process.argv.some(a => a.startsWith('--ozone-platform=')) && process.env.WAYLAND_DISPLAY && process.env.DISPLAY && !process.env.LOVEIDE_RELAUNCHED) {
+if (process.platform === 'linux' && !process.argv.some(a => a.startsWith('--ozone-platform=')) && process.env.WAYLAND_DISPLAY && process.env.DISPLAY && !process.env.LOVEIDE_RELAUNCHED) {
   // app.relaunch тут не годится: из AppImage второй запуск молча не появляется
   require('child_process').spawn(process.env.APPIMAGE || process.execPath, [...process.argv.slice(1), '--ozone-platform=x11'], { detached: true, stdio: 'inherit', env: { ...process.env, LOVEIDE_RELAUNCHED: '1' } });
   process.exit(0);
 }
-const { WIN, slash, DATA, ROOT, UserError, readJson, writeAtomic, which } = require('./util');
+const { WIN, MAC, slash, DATA, ROOT, UserError, readJson, writeAtomic, which } = require('./util');
 const engines = require('./engines'), game = require('./game'), files = require('./files'), lsp = require('./lsp'), builder = require('./build'), love = require('./api'), mcp = require('./mcp'), agent = require('./agent');
 const pty = require('node-pty');
 
@@ -21,6 +21,7 @@ app.setName('LoveIDE');
 app.setPath('userData', path.join(DATA, 'electron'));
 if (process.platform === 'linux') app.setDesktopName('loveide.desktop');
 if (WIN) app.setAppUserModelId('org.loveide.app');
+if (MAC) app.dock?.setIcon(path.join(ROOT, 'assets/logo.png'));
 protocol.registerSchemesAsPrivileged([{ scheme: 'proj', privileges: { stream: true, supportFetchAPI: true, corsEnabled: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -40,7 +41,11 @@ function createWindow() {
     minWidth: 900, minHeight: 560, frame: false, show: false, backgroundColor: '#110d24', title: 'LoveIDE', icon: path.join(ROOT, 'assets/logo.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
-  Menu.setApplicationMenu(null);
+  // на Mac без меню не работают копирование и вставка, а Cmd+Q должен закрывать окно так же, как крестик
+  Menu.setApplicationMenu(MAC ? Menu.buildFromTemplate([
+    { label: 'LoveIDE', submenu: [{ label: 'Выйти из LoveIDE', accelerator: 'Command+Q', click: () => win?.close() }] },
+    { label: 'Правка', submenu: [{ role: 'cut', label: 'Вырезать' }, { role: 'copy', label: 'Копировать' }, { role: 'paste', label: 'Вставить' }, { role: 'selectAll', label: 'Выделить всё' }] },
+  ]) : null);
   win.loadFile(path.join(__dirname, '../ui/dist/index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', e => e.preventDefault());
@@ -58,7 +63,7 @@ function createWindow() {
   });
   win.on('closed', () => { win = null; });
 }
-const xid = () => win.getNativeWindowHandle().readUInt32LE(0);
+const xid = () => MAC ? 0 : win.getNativeWindowHandle().readUInt32LE(0);
 
 const terms = new Map(); let termId = 0;
 function termEnv() {
@@ -76,7 +81,7 @@ const realDir = d => slash(WIN ? fs.realpathSync.native(d) : fs.realpathSync(d))
 
 const api = {
   boot: () => ({
-    settings, recent: state.recent.filter(r => fs.existsSync(r.path)), last: state.last && fs.existsSync(state.last) ? state.last : null, open: argProject(), home: HOME, win: WIN, host: engines.HOST,
+    settings, recent: state.recent.filter(r => fs.existsSync(r.path)), last: state.last && fs.existsSync(state.last) ? state.last : null, open: argProject(), home: HOME, win: WIN, mac: MAC, host: engines.HOST,
     version: app.getVersion(), shell: loginShell(), tools: { gh: !!which('gh'), docker: !!which('docker'), adb: !!which('adb') }, targets: builder.TARGETS, data: slash(DATA), keys: slash(builder.KEYS),
     android: require('./android').catalog,
     templates: readJson(path.join(ROOT, 'templates/index.json'), []),

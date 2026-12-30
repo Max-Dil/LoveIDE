@@ -1,15 +1,16 @@
 'use strict';
 // Запуск игры внутри окна IDE.
 const fs = require('fs'), path = require('path'), cp = require('child_process'), net = require('net'), os = require('os');
-const { WIN, ROOT, UserError } = require('./util');
+const { WIN, MAC, ROOT, UserError } = require('./util');
 const engines = require('./engines');
 
-const NATIVE = path.join(ROOT, 'native/bin', `${WIN ? 'win' : 'linux'}-${process.arch}`), BRIDGE = path.join(ROOT, 'bridge/bridge.lua');
+const NATIVE = path.join(ROOT, 'native/bin', `${WIN ? 'win' : MAC ? 'mac' : 'linux'}-${process.arch}`), BRIDGE = path.join(ROOT, 'bridge/bridge.lua');
 let emit = () => {}, nest = null, container = null, game = null, rect = null, counter = 0;
 
 /** Гнездо — окно внутри IDE (X11 или Windows), в котором живёт игра. */
 function openNest(xid) {
   closeNest();
+  if (MAC) return;                    // на Mac окно игры не встраивается: игра всегда в своём окне
   const p = nest = cp.spawn(path.join(NATIVE, WIN ? 'embed.exe' : 'embed'), [String(xid)], { stdio: ['pipe', 'pipe', 'pipe'] });
   let buf = '';
   p.stdin.on('error', () => {});
@@ -47,7 +48,7 @@ async function start({ project, engine, opts }) {
   const embedded = !opts.window && !!container;
   const id = `loveide-${process.pid}-${++counter}`, sock = WIN ? `\\\\.\\pipe\\${id}` : path.join(process.env.XDG_RUNTIME_DIR || os.tmpdir(), id + '.sock');
   const env = { ...process.env };
-  for (const k of ['ELECTRON_RUN_AS_NODE', 'CHROME_DESKTOP', 'APPDIR', 'APPIMAGE', 'OWD', 'ARGV0', 'GDK_BACKEND', 'NODE_OPTIONS']) delete env[k];
+  for (const k of ['ELECTRON_RUN_AS_NODE', 'CHROME_DESKTOP', 'APPDIR', 'APPIMAGE', 'OWD', 'ARGV0', 'GDK_BACKEND', 'NODE_OPTIONS', '__CFBundleIdentifier']) delete env[k];
   const bridgeCfg = {
     ...opts.bridge, pw: rect?.w, ph: rect?.h,
     mode: embedded ? opts.bridge.mode : 'native',
@@ -57,7 +58,8 @@ async function start({ project, engine, opts }) {
     const PATH = Object.keys(env).find(k => k.toUpperCase() === 'PATH') || 'Path';
     env[PATH] = `${NATIVE};${env[PATH] || ''}`;
     env.SDL3_DYNAMIC_API = 'loveide_shim.dll';
-  } else Object.assign(env, {
+  } else if (MAC) Object.assign(env, { DYLD_INSERT_LIBRARIES: path.join(NATIVE, 'shim.dylib') });
+  else Object.assign(env, {
     // пути ищутся по имени: LD_PRELOAD не понимает пробелов
     LD_LIBRARY_PATH: `${dir}/lib:${NATIVE}`, LD_PRELOAD: 'shim.so',
     XDG_DATA_DIRS: `${dir}/share/:${process.env.XDG_DATA_DIRS || '/usr/local/share/:/usr/share/'}`,
@@ -93,7 +95,7 @@ async function start({ project, engine, opts }) {
   const args = [];
   if (opts.renderer && opts.renderer !== 'auto') args.push('--renderers', opts.renderer === 'opengles' ? 'opengl' : opts.renderer);
   args.push(project, ...splitArgs(opts.args || ''));
-  g.proc = cp.spawn(path.join(dir, WIN ? 'love.exe' : 'bin/love'), args, { cwd: project, env, detached: !WIN, stdio: ['ignore', 'pipe', 'pipe'] });
+  g.proc = cp.spawn(WIN || MAC ? engines.exe(dir) : path.join(dir, 'bin/love'), args, { cwd: project, env, detached: !WIN, stdio: ['ignore', 'pipe', 'pipe'] });
   game = g;
   for (const [s, level] of [[g.proc.stdout, 'out'], [g.proc.stderr, 'err']]) {
     let b = '';

@@ -1,7 +1,7 @@
 'use strict';
 // Движки LÖVE: берём свежие сборки ветки main из GitHub Actions (LÖVE 12 и всё, что будет после).
 const fs = require('fs'), path = require('path'), cp = require('child_process');
-const { WIN, DATA, ROOT, UserError, sha256, writeAtomic, readJson, which, run, download, move } = require('./util');
+const { WIN, MAC, DATA, ROOT, UserError, sha256, writeAtomic, readJson, which, run, download, move } = require('./util');
 const { readZip } = require('./zip');
 
 const REPO = 'love2d/love', API = `https://api.github.com/repos/${REPO}`;
@@ -11,7 +11,8 @@ const ARTIFACT = {
   'win-x64': /^love-windows-x64$/i, 'win-arm64': /^love-windows-arm64$/i,
   'macos': /^love-macos$/i, 'android': /^love-android-embed\.aab$/i,
 };
-const HOST = `${WIN ? 'win' : 'linux'}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
+// движок для macOS один на обе архитектуры (universal)
+const HOST = MAC ? 'macos' : `${WIN ? 'win' : 'linux'}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
 const AI = 'https://github.com/AppImage/';
 const TOOL = {
   appimagetool: [AI + 'appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage', 'ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0'],
@@ -26,6 +27,9 @@ const TOOL = {
   // программы для Windows на ARM работают через встроенную в неё эмуляцию x64
   'rcodesign-win': ['https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/apple-codesign-0.29.0-x86_64-pc-windows-msvc.zip', '54bb500e2da7a8de02fcae0f331d1cac6e6d7173b4281042ff9c528ba3159aaa'],
   'luals-win': ['https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-win32-x64.zip', '2e4c5e5bf7c0efc88af194c16e5defe2bda684ed9c26bdcdfeb8408ca889e95c'],
+  'rcodesign-mac': ['https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign/0.29.0/apple-codesign-0.29.0-macos-universal.tar.gz', 'd98372d5524226ccf9dc0eda03d4e4f5826182dabb2fc3f2bd303ed9113a748d'],
+  'luals-mac-arm64': ['https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-darwin-arm64.tar.gz', '989887857042ee424e0685f2c75cf0081e4e939a56ffcbac4b4a393988066993'],
+  'luals-mac-x64': ['https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-darwin-x64.tar.gz', '3072a274b6b912a3b5c683d908f54d25be24b09df89a2f4eef39376766087bd4'],
   'luals-arm64': ['https://github.com/LuaLS/lua-language-server/releases/download/3.19.4/lua-language-server-3.19.4-linux-arm64.tar.gz', 'daf2d6378fb77f33276918503e2bef365c68f5b53961e0a6a66ae22657340e6d'],
 };
 let token = () => '', progress = () => {};
@@ -145,7 +149,11 @@ function ensure(sha, target) {
             const base = path.basename(f.name);
             if (!f.dir && /\.(dll|exe|txt)$/i.test(base) && !/^(changes|readme)\.txt$/i.test(base)) fs.writeFileSync(path.join(ready, base), f.data);
           }
-        } else if (target === 'macos') fs.writeFileSync(path.join(ready, 'love.zip'), files.find(f => /\.zip$/i.test(f.name)).data);
+        } else if (target === 'macos') {
+          const zip = files.find(f => /\.zip$/i.test(f.name)).data;
+          fs.writeFileSync(path.join(ready, 'love.zip'), zip);
+          if (MAC) unpackApp(zip, ready);
+        }
         else fs.writeFileSync(path.join(ready, 'love.aab'), files.find(f => /\.aab$/i.test(f.name)).data);
       }
       writeAtomic(path.join(DIR, sha, 'engine.json'), JSON.stringify(m, null, 1));
@@ -154,7 +162,18 @@ function ensure(sha, target) {
     return dst;
   });
 }
-/** На Windows движок для Linux хранится нераспакованным образом: ссылки и права на диске Windows не сохранить. */
+/** На самом Mac движок нужен и распакованным: love.app со ссылками и правами на запуск. */
+function unpackApp(zip, dst) {
+  for (const f of readZip(zip)) {
+    if (!f.name.startsWith('love.app/')) continue;
+    const p = path.join(dst, ...f.name.split('/'));
+    if (!p.startsWith(dst + path.sep)) continue;
+    if (f.dir) { fs.mkdirSync(p, { recursive: true }); continue; }
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    if (f.link) fs.symlinkSync(f.data.toString(), p); else fs.writeFileSync(p, f.data, { mode: f.mode & 0o777 || 0o644 });
+  }
+}
+/** На Windows и Mac движок для Linux хранится нераспакованным образом: ссылки и права на диске Windows не сохранить. */
 const IMAGE = 'image.sqfs';
 async function unsquash(img, tmp, dst) {
   // squashfs идёт сразу за ELF: смещение = конец таблицы секций
@@ -164,7 +183,8 @@ async function unsquash(img, tmp, dst) {
     while ((off = img.indexOf('hsqs', off + 1)) >= 0 && !(img.readUInt16LE(off + 28) === 4 && img.readUInt16LE(off + 30) === 0));
     if (off < 0) throw new UserError('Не удалось распаковать AppImage движка');
   }
-  if (WIN) { fs.mkdirSync(dst); fs.writeFileSync(path.join(dst, IMAGE), img.subarray(off)); return; }
+  // на Mac движок Linux тоже нечем распаковать (заглушки AppImage — программы для Linux), поэтому так же
+  if (WIN || MAC) { fs.mkdirSync(dst); fs.writeFileSync(path.join(dst, IMAGE), img.subarray(off)); return; }
   // заглушка нашей архитектуры умеет распаковать образ любой архитектуры, и FUSE для этого не нужен
   const stub = await tool(process.arch === 'arm64' ? 'stub-arm64' : 'stub-x64'), f = path.join(tmp, 'unpack.AppImage');
   fs.writeFileSync(f, Buffer.concat([fs.readFileSync(stub), img.subarray(off)]), { mode: 0o755 });
@@ -217,7 +237,7 @@ function unzip(data, dst, strip = 0) {
 async function java() {
   const d = await toolDir('jre', async tmp => {
     const arch = process.arch === 'arm64' ? 'aarch64' : 'x64';
-    const [a] = JSON.parse(await download(`https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=${arch}&image_type=jre&os=${WIN ? 'windows' : 'linux'}&vendor=eclipse`));
+    const [a] = JSON.parse(await download(`https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=${arch}&image_type=jre&os=${WIN ? 'windows' : MAC ? 'mac' : 'linux'}&vendor=eclipse`));
     const p = a.binary.package;
     const data = await download(p.link, { sha: p.checksum, onProgress: (got, total) => progress({ id: 'jre', label: 'Java (для Android)', got, total: total || p.size }) });
     progress({ id: 'jre', done: true });
@@ -227,7 +247,9 @@ async function java() {
     await run('tar', ['xzf', path.join(tmp, 'jre.tgz'), '-C', path.join(tmp, 'x'), '--strip-components=1']);
     return path.join(tmp, 'x');
   });
-  return path.join(d, 'bin', 'java' + EXE);
+  // у Mac внутри архива ещё одна вложенность: Contents/Home
+  const home = path.join(d, 'Contents/Home');
+  return path.join(fs.existsSync(home) ? home : d, 'bin', 'java' + EXE);
 }
 /** Инструмент из архива, распакованный в TOOLS/name. */
 const packed = (name, key) => toolDir(name, async tmp => {
@@ -239,7 +261,7 @@ const packed = (name, key) => toolDir(name, async tmp => {
   return path.join(tmp, 'x');
 });
 async function rcodesign() {
-  const d = await packed('rcodesign', WIN ? 'rcodesign-win' : 'rcodesign-' + process.arch);
+  const d = await packed('rcodesign', WIN ? 'rcodesign-win' : MAC ? 'rcodesign-mac' : 'rcodesign-' + process.arch);
   return fs.readdirSync(d, { recursive: true }).map(f => path.join(d, f)).find(f => path.basename(f) === 'rcodesign' + EXE);
 }
 async function luaServer(install) {
@@ -248,7 +270,7 @@ async function luaServer(install) {
   const f = path.join(TOOLS, 'lua-language-server/bin/lua-language-server' + EXE);
   if (fs.existsSync(f)) return f;
   if (!install) return null;
-  await packed('lua-language-server', WIN ? 'luals-win' : 'luals-' + process.arch);
+  await packed('lua-language-server', WIN ? 'luals-win' : MAC ? 'luals-mac-' + process.arch : 'luals-' + process.arch);
   return f;
 }
 
@@ -265,7 +287,7 @@ function build32(target, sha, onLog) {
     const tmp = path.join(D32, `.new-${target}-${process.pid}`);
     fs.mkdirSync(tmp, { recursive: true });
     const recipes = path.join(ROOT, 'recipes'), linux = target === 'linux-ia32';
-    const env = { OWNER: WIN ? '0:0' : `${process.getuid()}:${process.getgid()}`, ...(WIN && { IMAGE }), LOVE_COMMIT: sha, LUAJIT_TIME: '1795877850',
+    const env = { OWNER: WIN || MAC ? '0:0' : `${process.getuid()}:${process.getgid()}`, ...((WIN || MAC) && { IMAGE }), LOVE_COMMIT: sha, LUAJIT_TIME: '1795877850',
       APPIMAGE_SOURCE_COMMIT: '801b4c0f736b1605d6e46ac82b42827a1b35bc18', MEGASOURCE_COMMIT: '14937cda16712142223af85301d261153a35719b' };
     try {
       await run('docker', ['run', '--rm', '-w', '/work', ...(linux ? ['--platform', 'linux/386'] : []), ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]),
@@ -279,6 +301,8 @@ function build32(target, sha, onLog) {
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   });
 }
+/** Программа движка внутри его папки. */
+const exe = dir => path.join(dir, WIN ? 'love.exe' : MAC ? 'love.app/Contents/MacOS/love' : 'AppRun');
 function remove(sha) {
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new UserError('Странный номер версии');
   fs.rmSync(path.join(DIR, sha), { recursive: true, force: true });
@@ -293,10 +317,10 @@ function loveCommand(sha) {
     return dir;
   }
   const q = s => `'${s.replaceAll("'", "'\\''")}'`;
-  writeAtomic(path.join(dir, 'love'), `#!/bin/sh\nexec ${q(path.join(DIR, sha, HOST, 'AppRun'))} "$@"\n`, 0o755);
+  writeAtomic(path.join(dir, 'love'), `#!/bin/sh\nexec ${q(exe(path.join(DIR, sha, HOST)))} "$@"\n`, 0o755);
   return dir;
 }
 module.exports = {
-  HOST, DIR, IMAGE, remote, installed, hostSha, ensure, tool, mksquashfs, java, rcodesign, luaServer, info32, build32, remove, loveCommand,
+  HOST, DIR, IMAGE, exe, remote, installed, hostSha, ensure, tool, mksquashfs, java, rcodesign, luaServer, info32, build32, remove, loveCommand,
   setup(o) { token = o.token; progress = o.progress; },
 };

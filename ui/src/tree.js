@@ -1,6 +1,6 @@
 // Дерево файлов проекта.
 import { call, on, fire, h, icon, btn, fill, base, dir, toast, guard, ask, menu, fileIcon, debounce, plural } from './util.js';
-import { S, rel, abs } from './store.js';
+import { S, rel, abs, modKey } from './store.js';
 import * as E from './editor.js';
 import { problems } from './lsp.js';
 
@@ -74,13 +74,13 @@ function node(f, p, depth) {
 }
 function dropper(where) {
   return {
-    ondragover: e => { if (!e.dataTransfer.types.some(t => t === 'loveide/files' || t === 'Files')) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.classList?.add('drop'); e.dataTransfer.dropEffect = e.ctrlKey || e.dataTransfer.types.includes('Files') ? 'copy' : 'move'; },
+    ondragover: e => { if (!e.dataTransfer.types.some(t => t === 'loveide/files' || t === 'Files')) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.classList?.add('drop'); e.dataTransfer.dropEffect = modKey(e) || e.dataTransfer.types.includes('Files') ? 'copy' : 'move'; },
     ondragleave: e => e.currentTarget.classList.remove('drop'),
     ondrop: guard(async e => {
       e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('drop');
       const inner = e.dataTransfer.getData('loveide/files'), to = where(), list = inner ? JSON.parse(inner) : [...e.dataTransfer.files].map(f => window.ide.pathOf(f)).filter(Boolean);
       if (!list.length) return;
-      await transfer(list, to, !!inner && !e.ctrlKey);
+      await transfer(list, to, !!inner && !modKey(e));
     }),
   };
 }
@@ -109,7 +109,7 @@ on('problems', () => { if (box && S.root) paintState(); });
 on('winfocus', f => { if (f && S.root) gitLater(); });
 async function toggle(p) { if (open.has(p)) open.delete(p); else { await load(p); open.add(p); } render(); }
 const pick = guard(async (e, p, isDir) => {
-  if (e.ctrlKey) { sel.has(p) ? sel.delete(p) : sel.add(p); last = p; return paint(); }
+  if (modKey(e)) { sel.has(p) ? sel.delete(p) : sel.add(p); last = p; return paint(); }
   if (e.shiftKey && last) { const l = sorted().map(n => n.dataset.p), a = l.indexOf(last), b = l.indexOf(p); sel = new Set(l.slice(Math.min(a, b), Math.max(a, b) + 1)); return paint(); }
   sel = new Set([p]); last = p;
   if (isDir) await toggle(p); else { paint(); E.open(p, undefined, undefined, false); }
@@ -154,7 +154,7 @@ function ctx(e, p, isDir) {
 function keys(e) {
   if (e.target.tagName === 'INPUT') return;
   const l = sorted(), i = l.findIndex(n => n.dataset.p === last), go = n => { if (n) { last = n.dataset.p; sel = new Set([last]); paint(); n.scrollIntoView({ block: 'nearest' }); } }, n = l[i];
-  const ctrl = e.ctrlKey && { KeyC: () => setClip(false), KeyX: () => setClip(true), KeyV: () => paste(n ? n.dataset.d ? last : dir(last) : S.root) }[e.code];
+  const ctrl = modKey(e) && { KeyC: () => setClip(false), KeyX: () => setClip(true), KeyV: () => paste(n ? n.dataset.d ? last : dir(last) : S.root) }[e.code];
   const f = ctrl || { ArrowDown: () => go(l[i + 1]), ArrowUp: () => go(l[Math.max(0, i - 1)]), ArrowRight: () => n?.dataset.d && !open.has(last) && toggle(last), ArrowLeft: () => n && (n.dataset.d && open.has(last) ? toggle(last) : go(l.find(x => x.dataset.p === dir(last)))), Enter: () => n && (n.dataset.d ? toggle(last) : E.open(last)), F2: () => n && rename(last), Delete: () => sel.size && remove() }[e.key];
   if (f) { e.preventDefault(); e.stopPropagation(); f(); }
 }

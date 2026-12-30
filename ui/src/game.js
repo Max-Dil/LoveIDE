@@ -8,6 +8,8 @@ import { clear, print } from './console.js';
 export const G = { on: false, paused: false, full: false, max: false, brk: false };
 let speedSel, sizeSel, el, nest, live, canvas, tiles, bar, optBox, times = [], shown = '', split, res, lastStat = 0, info, starting = false, modeSel;
 const cmd = m => call('game', m), run = () => S.set.run;
+/** На Mac игра всегда в своём окне: встроить чужое окно в Electron там нечем. */
+const own = () => S.boot.mac || run().window;
 export const SIZES = [['', 'Как в игре'], ['1920x1080', 'Full HD 1920×1080'], ['1280x720', 'HD 1280×720'], ['915x412', 'Телефон 20:9'], ['412x915', 'Телефон, вертикально'], ['1180x820', 'Планшет 1180×820'], ['1280x800', 'Steam Deck']];
 
 export function buildGame(splitEl) {
@@ -42,7 +44,7 @@ function options() {
     opt('Сетка полигонов', h('input.sw', { type: 'checkbox', checked: wire, onchange: e => cmd({ c: 'wire', on: wire = e.target.checked }) })), opt('Сглаживать при масштабе', sw('smooth', on1 => ({ c: 'smooth', on: on1 }))), opt('Целый масштаб (пиксель-арт)', sw('integer', on1 => ({ c: 'integer', on: on1 }))),
     opt('Мышь как касание', sw('touch', on1 => ({ c: 'touch', on: on1 })), 'Щелчки приходят в игру как касания пальцем'), opt('Останавливать на ошибке', sw('onerror'), 'Игра замирает на месте ошибки, и видны все переменные'), opt('Клавиши IDE во время игры', sw('keys'), 'F11, F6, F7, Ctrl+F5, Shift+F5 действуют, даже когда играешь'),
     opt('Система', sel('os', [['', 'настоящая'], ['Android', 'Android'], ['iOS', 'iOS'], [S.boot.win ? 'Linux' : 'Windows', S.boot.win ? 'Linux' : 'Windows'], ['OS X', 'macOS']]), 'Что вернёт love.system.getOS()'), opt('Видеодрайвер', sel('renderer', [['auto', 'авто'], ['vulkan', 'Vulkan'], ['opengl', 'OpenGL'], ['opengles', 'OpenGL ES']]), 'OpenGL ES работает как на телефонах'),
-    opt('JIT-компилятор', sw('jit')), opt('Проверки графики', sw('gfxdebug'), 'Отладочный слой видеодрайвера'), opt('В отдельном окне', sw('window')), opt('Аргументы', text('args', '--level 3')), opt('Переменные среды', text('env', 'ИМЯ=значение')),
+    opt('JIT-компилятор', sw('jit')), opt('Проверки графики', sw('gfxdebug'), 'Отладочный слой видеодрайвера'), !S.boot.mac && opt('В отдельном окне', sw('window')), opt('Аргументы', text('args', '--level 3')), opt('Переменные среды', text('env', 'ИМЯ=значение')),
     h('div.row', h('button.small', { onclick: () => cmd({ c: 'gc' }) }, 'Собрать мусор'), h('button.small', { onclick: () => { fire('show-panel', 'prof'); } }, 'Профайлер')));
 }
 /** Поменять параметры запуска из кода. true — подействует только после перезапуска игры. */
@@ -56,10 +58,10 @@ export function setRun(patch) {
 let lastRect = '';
 export function place() {
   if (!nest) return;
-  const r = nest.getBoundingClientRect(), k = devicePixelRatio, vis = G.on && G.ready && !run().window && r.width > 4 && !covered(r);
+  const r = nest.getBoundingClientRect(), k = devicePixelRatio, vis = G.on && G.ready && !own() && r.width > 4 && !covered(r);
   const o = { x: Math.round(r.left * k), y: Math.round(r.top * k), w: Math.max(1, Math.round(r.width * k)), h: Math.max(1, Math.round(r.height * k)), visible: vis }, s = JSON.stringify(o);
   if (s !== lastRect) { lastRect = s; call('rect', o); }
-  info.textContent = run().window && G.on ? 'Игра открыта в отдельном окне' : G.ready ? 'Игра на время скрыта под окном IDE' : 'Игра запускается…';
+  info.textContent = own() && G.on ? 'Игра открыта в отдельном окне' : G.ready ? 'Игра на время скрыта под окном IDE' : 'Игра запускается…';
 }
 on('overlay', () => place());
 
@@ -76,8 +78,8 @@ export async function launch() {
     el.style.display = ''; split.style.display = ''; ui();
     await new Promise(ok => { requestAnimationFrame(ok); setTimeout(ok, 300); }); lastRect = ''; place();
     const r = run(), m = /^(\d+)x(\d+)$/.exec(r.size);
-    const a = await call('run', { args: r.args, env: r.env, window: r.window, renderer: r.renderer, gfxdebug: r.gfxdebug, bridge: { mode: r.mode, jit: r.jit, onerror: r.onerror, keys: r.keys, mute: r.mute, fpscap: r.fpscap, speed: r.speed, os: r.os || undefined, touch: r.touch, smooth: r.smooth, integer: r.integer, vw: m ? +m[1] : undefined, vh: m ? +m[2] : undefined, bps: bpList() } });
-    print(`▶ LÖVE ${a.sha.slice(0, 8)}${r.window ? ', отдельное окно' : ''}`, 'sys');
+    const a = await call('run', { args: r.args, env: r.env, window: own(), renderer: r.renderer, gfxdebug: r.gfxdebug, bridge: { mode: r.mode, jit: r.jit, onerror: r.onerror, keys: r.keys, mute: r.mute, fpscap: r.fpscap, speed: r.speed, os: r.os || undefined, touch: r.touch, smooth: r.smooth, integer: r.integer, vw: m ? +m[1] : undefined, vh: m ? +m[2] : undefined, bps: bpList() } });
+    print(`▶ LÖVE ${a.sha.slice(0, 8)}${own() ? ', отдельное окно' : ''}`, 'sys');
   } catch (e) { G.on = false; done(); if (e.message === 'NO_ENGINE') fire('need-engine'); else throw e; } finally { starting = false; }
 }
 export const start = guard(launch);
@@ -102,7 +104,7 @@ function ui() {
 }
 on('game', m => {
   if (m.e === 'window') { G.ready = true; place(); }
-  if (m.e === 'mode') { G.ready ||= !!run().window; res.textContent = `${m.w}×${m.h}`; }
+  if (m.e === 'mode') { G.ready ||= own(); res.textContent = `${m.w}×${m.h}`; }
   if (m.e === 'paused') { G.paused = m.on; lastStat = Date.now(); ui(); }
   if (m.e === 'break' || m.e === 'resumed') { G.brk = m.e === 'break'; lastStat = Date.now(); setTimeout(ui); if (G.brk && G.full) fullscreen(false); }
   if (m.e === 'fullscreen') fullscreen(m.on);

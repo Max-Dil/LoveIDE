@@ -1,5 +1,5 @@
 import { call, on, fire, h, icon, modal, fill, toast, guard } from './util.js';
-import { S, saveSettings, DEFAULTS, RULES, rule } from './store.js';
+import { S, saveSettings, DEFAULTS, RULES, rule, kb } from './store.js';
 import * as E from './editor.js';
 import { termOptions } from './term.js';
 import { startLsp, reconfigure } from './lsp.js';
@@ -53,7 +53,7 @@ export async function openSettings(page = 'look') {
     mcp: ['bot', 'ИИ-агенты', () => [sw('mcp', 'Разрешить ИИ-агентам работать в IDE', 'Агент сможет писать код, запускать игру, видеть её экран, нажимать клавиши и собирать. Протокол MCP, только с этого компьютера и только по ключу'),
       h('p.ask', { style: 'padding:6px 4px' }, 'Агент получает почти все твои возможности: он может выполнять любые команды терминала и менять файлы. Подключай только тех, кому доверяешь. Всё, что он делает, видно внизу во вкладке «Агент».'),
       sw('mcpFollow', 'Показывать правки агента', 'Изменённый файл открывается в редакторе, если ты в этот момент не печатаешь'), num('mcpPort', 'Порт', 1024, 65535, 1, 'Поменяй, если занят. Агентов потом нужно подключить заново'), connect()]],
-    keys: ['keyboard', 'Клавиши', () => [h('div.keys2', { style: 'padding:6px 4px' }, KEYS.flatMap(([a, k]) => [h('span', a), h('kbd', k)]))]],
+    keys: ['keyboard', 'Клавиши', () => [h('div.keys2', { style: 'padding:6px 4px' }, KEYS.flatMap(([a, k]) => [h('span', a), h('kbd', kb(k))]))]],
     about: ['heart', 'О программе', () => [h('div.hello', { style: 'flex:none;padding:26px' }, h('img', { src: 'logo.png', alt: '' }), h('b', { style: 'font-size:18px;color:var(--text)' }, 'LoveIDE ' + S.boot.version), h('div', 'Среда разработки игр на LÖVE'), h('div', { style: 'max-width:440px;line-height:1.6' }, 'Внутри: Electron, Monaco Editor, xterm.js, lua-language-server, иконки Lucide, шрифты Inter и JetBrains Mono. LÖVE делает команда love2d.org.'))]],
   };
   const show = p => { page0 = p; repaint = () => show(p); fill(nav, Object.entries(pages).map(([k, [ic, t]]) => h('button', { class: k === p ? 'on' : '', onclick: () => show(k) }, icon(ic), t))); fill(pg, pages[p][2]()); };

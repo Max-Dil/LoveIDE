@@ -1,5 +1,5 @@
 import { call, on, fire, h, icon, btn, fill, toast, guard, menu, under, splitter, ask, base, plural } from './util.js';
-import { S, loadSettings, saveSettings, rel, abs } from './store.js';
+import { S, loadSettings, saveSettings, rel, abs, modKey, kb } from './store.js';
 import { monaco } from './monaco.js';
 import * as E from './editor.js';
 import * as Tree from './tree.js';
@@ -23,7 +23,7 @@ async function boot() {
   const railBtn = (id, ic, t) => (rail[id] = btn(ic, t, () => view === id && !side.hidden ? hideSide(true) : showSide(id)));
   play = h('button#play.primary', { onclick: () => Game.G.on ? Dbg.D.brk ? Dbg.step('continue') : Game.stop() : Game.start() });
   projBtn = h('button#proj', { onclick: e => projectMenu(e.currentTarget) }, icon('folder'), h('span', ''), icon('down'));
-  omni = h('button#omni', { onclick: () => pal('') }, icon('search'), h('span', 'Найти файл или команду'), h('kbd', 'Ctrl+P'));
+  omni = h('button#omni', { onclick: () => pal('') }, icon('search'), h('span', 'Найти файл или команду'), h('kbd', kb('Ctrl+P')));
   const top = h('div#top', { ondblclick: e => { if (e.target.id === 'top') call('win', 'max'); } }, h('img.logo', { src: 'logo.png', alt: '' }), h('span.brand', 'LoveIDE'), projBtn, omni, h('button', { title: 'Собрать игру под другие системы (Ctrl+Shift+B)', onclick: () => showSide('build'), class: 'row' }, icon('package'), 'Собрать'), play,
     h('div.wc', btn('min', 'Свернуть', () => call('win', 'min')), btn('winMax', 'Развернуть', () => call('win', 'max')), btn('x', 'Закрыть', () => call('win', 'close'))));
   side = h('div#side.card', { style: `width:${layout.side}px` }, v('files', Tree.buildTree()), v('search', Side.buildSearch()), v('debug', Dbg.buildDebug()), v('build', Side.buildBuild()), v('engine', Side.buildEngine()));
@@ -109,10 +109,10 @@ const KEY = {
   'C+Backquote': () => bottom.hidden || panel !== 'term' ? showPanel('term') : hideBottom(true), 'C+KeyS': () => E.save(), 'CS+KeyS': () => E.saveAll(), 'C+KeyW': () => E.close(), 'CS+KeyT': () => E.reopen(), 'C+Tab': () => E.nextTab(1), 'CS+Tab': () => E.nextTab(-1), 'C+Comma': () => openSettings(), 'C+KeyO': () => openFolder(), 'C+Equal': () => zoom(1), 'C+Minus': () => zoom(-1), 'C+Digit0': () => zoom(0), 'C+KeyN': () => { showSide('files'); Tree.newFile(); },
 };
 addEventListener('keydown', e => {
-  const m = (e.ctrlKey ? 'C' : '') + (e.shiftKey ? 'S' : ''), f = !e.altKey && KEY[(m ? m + '+' : '') + e.code];
+  const m = (modKey(e) ? 'C' : '') + (e.shiftKey ? 'S' : ''), f = !e.altKey && KEY[(m ? m + '+' : '') + e.code];
   if (!f || document.querySelector('.mwrap')) return;
   // в терминале Ctrl+буква принадлежит программам терминала
-  if (e.target.closest?.('.xterm') && e.ctrlKey && !e.shiftKey && /^Key/.test(e.code)) return;
+  if (e.target.closest?.('.xterm') && e.ctrlKey && !S.boot.mac && !e.shiftKey && /^Key/.test(e.code)) return;
   if (!S.root && !['C+Comma', 'C+KeyO', 'CS+KeyP', 'C+Equal', 'C+Minus', 'C+Digit0'].includes(m + '+' + e.code)) return;
   e.preventDefault(); e.stopPropagation(); f();
 }, true);

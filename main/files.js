@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('fs'), fsp = fs.promises, path = require('path'), cp = require('child_process');
 const { shell } = require('electron');
-const { WIN, slash, UserError, writeAtomic, which } = require('./util');
+const { WIN, MAC, slash, UserError, writeAtomic, which } = require('./util');
 
 const SKIP = new Set(['.git', 'node_modules', '.svn', '.hg']);
 const BINARY = /\.(png|jpe?g|gif|webp|bmp|tga|dds|ktx|astc|ogg|mp3|wav|flac|ttf|otf|woff2?|love|zip|exe|dll|so|apk|appimage|gz|7z|rar|bin|ico|icns|mp4|webm|ogv|blend|glb|kra|psd|aseprite|xm|mod|it|s3m|pdf)$/i;
@@ -52,7 +52,7 @@ async function create(dir, name, isDir) {
 async function rename(from, name) {
   const to = path.join(path.dirname(from), nameOk(name));
   // в Windows «Main.lua» и «main.lua» — один файл, но сменить регистр можно
-  const same = WIN && slash(to).toLowerCase() === slash(from).toLowerCase();
+  const same = (WIN || MAC) && slash(to).toLowerCase() === slash(from).toLowerCase();
   if (to !== from && !same && fs.existsSync(to)) throw new UserError(`«${name}» уже есть`);
   await fsp.rename(from, to);
   return slash(to);

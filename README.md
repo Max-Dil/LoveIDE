@@ -17,7 +17,7 @@
 ![LoveIDE: слева код, справа запущенная игра](docs/images/ide.png)
 
 Игра работает прямо внутри IDE, рядом с кодом. Сохраняешь файл — и правка сразу в игре, без перезапуска.
-Движок LÖVE IDE скачает сама, ставить его отдельно не нужно. Работает на Linux и Windows 10/11, на x64 и ARM64.
+Движок LÖVE IDE скачает сама, ставить его отдельно не нужно. Работает на Linux, Windows 10/11 и macOS 12+, на x64 и ARM64 (Intel и Apple Silicon). На Mac игра открывается в своём окне рядом с IDE: встроить окно в IDE там нечем, остальное работает так же.
 
 ## Возможности
 
@@ -59,12 +59,13 @@
 | --- | --- | --- |
 | Windows 10/11 | `setup-x64.exe` | Запустить |
 | Windows, без установки | `win-x64.zip` | Распаковать и открыть `LoveIDE.exe` |
+| macOS | `mac-arm64.dmg` (Apple Silicon) или `mac-x64.dmg` (Intel) | Открыть и перетащить LoveIDE в «Программы» |
 | Любой Linux | `.AppImage` | `chmod +x LoveIDE-*.AppImage` и запустить |
 | Debian, Ubuntu, Mint | `.deb` | `sudo apt install ./LoveIDE-*.deb` |
 | Fedora | `.rpm` | `sudo dnf install ./LoveIDE-*.rpm` |
 | Arch, CachyOS, Manjaro | `.pacman` | `sudo pacman -U LoveIDE-*.pacman` |
 
-Установщики не подписаны, поэтому Windows может показать предупреждение: «Подробнее» → «Выполнить в любом случае».
+Установщики не подписаны, поэтому Windows может показать предупреждение: «Подробнее» → «Выполнить в любом случае». На Mac при первом запуске скажет, что программу нельзя проверить: открой её через правый щелчок → «Открыть» или выполни `xattr -cr /Applications/LoveIDE.app`. Сборка `.AppImage` для Linux на Mac делается без docker, а вот Linux 32 бита и Windows 32 бита по-прежнему требуют docker.
 
 <details>
 <summary>Запуск из исходников</summary>
@@ -76,7 +77,7 @@ git clone https://github.com/Max-Dil/LoveIDE.git
 cd LoveIDE
 npm install
 npm run ui
-./loveide          # в Windows: loveide.cmd
+./loveide          # в Windows: loveide.cmd; на Mac то же, что в Linux
 ```
 
 </details>

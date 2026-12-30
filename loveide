@@ -1,4 +1,7 @@
 #!/bin/sh
 # Запуск LoveIDE. Можно передать папку проекта: ./loveide ~/Игры/Моя
 here=$(dirname "$(readlink -f "$0")")
+if [ "$(uname)" = Darwin ]; then
+  exec "$here/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron" "$here" "$@"
+fi
 exec "$here/node_modules/electron/dist/electron" --ozone-platform=x11 "$here" "$@"

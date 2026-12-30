@@ -2,7 +2,7 @@
 // Сборка игры под все платформы. Всё нужное IDE скачивает сама, Android SDK и Xcode не требуются.
 const fs = require('fs'), path = require('path'), os = require('os');
 const { nativeImage } = require('electron');
-const { WIN, ROOT, UserError, sha256, writeAtomic, readJson, which, run, move, slash } = require('./util');
+const { WIN, MAC, ROOT, UserError, sha256, writeAtomic, readJson, which, run, move, slash } = require('./util');
 const { readZip, writeZip } = require('./zip');
 const { readSquash, writeSquash } = require('./squashfs');
 const engines = require('./engines'), android = require('./android');
@@ -123,7 +123,7 @@ async function buildLinux(ctx, target) {
   const { c, love, icon } = ctx, [arch, stub] = LINUX[target];
   const dir = target === 'linux-ia32' ? await ctx.engine32(target) : await engines.ensure(ctx.sha, target);
   const stubFile = await engines.tool(stub);
-  if (WIN) return ctx.save(`${c.name}-${arch}.AppImage`, Buffer.concat([fs.readFileSync(stubFile), packImage(dir, ctx)]));
+  if (WIN || MAC) return ctx.save(`${c.name}-${arch}.AppImage`, Buffer.concat([fs.readFileSync(stubFile), packImage(dir, ctx)]));
   const mk = await engines.mksquashfs();
   return ctx.tmp(async t => {
     const app = path.join(t, 'AppDir');
