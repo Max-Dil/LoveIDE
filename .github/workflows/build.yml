@@ -129,7 +129,7 @@ jobs:
           export LOVEIDE_TEST="$PWD/ci/smoke.js" SMOKE_OUT="$RUNNER_TEMP/smoke.txt" LOVEIDE_DATA="$RUNNER_TEMP/data"
           "$RUNNER_TEMP/app/LoveIDE.app/Contents/MacOS/LoveIDE" &
           pid=$!
-          for i in $(seq 1 300); do grep -qE 'РАБОТАЕТ|ПРОВАЛ' "$SMOKE_OUT" 2>/dev/null && break; sleep 1; done
+          for i in $(seq 1 660); do grep -qE 'РАБОТАЕТ|ПРОВАЛ' "$SMOKE_OUT" 2>/dev/null && break; sleep 1; done
           cat "$SMOKE_OUT"; kill $pid 2>/dev/null || true
           grep -q РАБОТАЕТ "$SMOKE_OUT"
 

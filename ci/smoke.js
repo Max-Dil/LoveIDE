@@ -8,7 +8,7 @@ const log = (...a) => { const s = a.join(' '); console.log(s); if (OUT) fs.appen
 module.exports = async ({ win }) => {
   const js = c => win.webContents.executeJavaScript(`(async()=>{${c}})()`);
   const until = async (f, ms, what) => { const end = Date.now() + ms; for (;;) { const v = await f().catch(() => null); if (v) return v; if (Date.now() > end) throw new Error('Не дождался: ' + what); await sleep(200); } };
-  setTimeout(() => { log('ПРОВАЛ: проверка зависла'); process.exit(1); }, 240000);
+  setTimeout(() => { log('ПРОВАЛ: проверка зависла'); process.exit(1); }, MAC ? 600000 : 240000);
   try {
     log('система', process.platform, process.arch, 'electron', process.versions.electron);
     await until(() => js(`return !!(window.__t && __t.S.boot && document.querySelector('#play'))`), 40000, 'интерфейс'); log('интерфейс: ок');
@@ -28,8 +28,8 @@ module.exports = async ({ win }) => {
     await must('terminal_run', { command: 'echo привет' }, 'привет'); for (let i = 0; i < 15; i++) await must('build', { targets: ['love'] }, '.love');
 
     // движок скачивается из сети, а видеокарты на сервере нет: это только для сведения
-    const have = await until(() => js(`return (await ide.call('engines')).installed.some(e => e.host)`), 60000, 'движок').catch(e => log(e.message));
-    if (have) { const r = await tool('game_run', { wait: 2 }); log('игра (для сведения):', r.text.slice(0, 1200)); }
+    const have = await until(() => js(`return (await ide.call('engines')).installed.some(e => e.host)`), MAC ? 420000 : 60000, 'движок').catch(e => { if (MAC) throw e; log(e.message); });
+    if (have) { const r = await tool('game_run', { wait: 2 }); log('игра (для сведения):', r.text.slice(0, 1200)); if (MAC && !/"fps"/.test(r.text)) throw new Error('на Mac игра не отвечает мосту отладки'); }
     log('ВСЁ РАБОТАЕТ'); process.exit(0);
   } catch (e) { log('ПРОВАЛ:', e.stack); process.exit(1); }
 };
